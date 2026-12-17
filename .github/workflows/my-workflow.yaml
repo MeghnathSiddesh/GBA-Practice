@@ -11,5 +11,5 @@ jobs:
   job2:
     runs-on: ubuntu-latest
     steps:
-      - name: final step
-        run: echo "Hello from final step - job2"
+      - name: Another step
+        run: echo "Hello from Another step"
