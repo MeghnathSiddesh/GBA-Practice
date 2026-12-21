@@ -1,0 +1,71 @@
+API gateway
+
+CORS:Cross-Origin Resource Sharing (CORS) in Amazon API Gateway is a browser-enforced security configuration that controls which external websites (origins) are allowed to call your API.
+By default, web browsers enforce the Same-Origin Policy, which blocks a frontend web application (e.g., https://myapp.com) from requesting data from an API hosted on a different domain, subdomain, protocol, or port (e.g., https://amazonaws.com). Enabling CORS in API Gateway tells the browser which origins, HTTP methods, and headers are permitted to access your endpoints.
+
+How It Works in API Gateway
+
+When a frontend app makes a cross-origin request, API Gateway manages two types of browser checks:
+• Preflight Requests (OPTIONS). For "non-simple" requests—such as PUT/DELETE calls or requests sending JSON (Content-Type: application/json) or Authorization headers—the browser automatically sends a preliminary OPTIONS request before the actual call. API Gateway responds with permission headers (Access-Control-Allow-Origin, Access-Control-Allow-Methods, and Access-Control-Allow-Headers).
+• Actual Response Headers. When the main request (GET, POST, etc.) runs, the response returned to the browser must also include the Access-Control-Allow-Origin header, or the browser will block the frontend code from reading the data.
+
+HTTP APIs vs. REST APIs
+
+How you configure CORS depends heavily on which API type you use in Amazon API Gateway:
+
+Feature	HTTP APIs (apigatewayv2)	REST APIs (apigateway)
+Configuration Method	Built-in CORS settings panel where you list allowed origins, methods, headers, and max age.	Configured per resource via the Enable CORS action (which creates a mock OPTIONS method).
+Preflight (OPTIONS)	Handled automatically by API Gateway.	Handled by the mock OPTIONS integration (unless using a proxy route).
+Actual Responses	API Gateway automatically injects CORS headers into integration responses and overrides backend headers.	For Lambda/HTTP proxy integrations, your backend code (e.g., Lambda) must explicitly return the Access-Control-Allow-Origin header in its response.
+Error Responses (4xx/5xx)	Covered by the API-level CORS policy.	Requires configuring Gateway Responses so browser errors aren't masked as CORS failures.
+
+
+Key Best Practices
+
+• Avoid Wildcards (*) in Production. While * allows any domain to call your API, restrict Access-Control-Allow-Origin to your specific frontend domain(s) in production. Browsers strictly forbid using * if Access-Control-Allow-Credentials (cookies/auth) is enabled.
+• Deploy Your Changes. In REST APIs, enabling CORS updates your resource configuration, which does not take effect until you redeploy the API to a stage (like dev or prod).
+• CORS Is Not Authentication. CORS only instructs browsers on cross-domain access; you still need authorizers (like IAM, Cognito, or JWT/Lambda authorizers) to secure your API against unauthorized callers.
+
+
+An HTTP API in Amazon API Gateway is a lightweight, low-latency, and cost-effective service built to proxy requests directly to AWS Lambda functions or any publicly reachable HTTP endpoint. Introduced under the API Gateway V2 namespace alongside WebSocket APIs, it strips away the heavy, legacy enterprise features of traditional REST APIs (V1) to offer up to 70% cost savings and faster request routing.
+
+Core Architecture & Components
+
+When a client sends an HTTPS request to an HTTP API, the request flows through four primary building blocks:
+• Routes. A route defines the entry point for a request by combining an HTTP method (such as GET, POST, PUT, DELETE, or ANY) with a resource path (such as /users or /orders/{id}). You can also define a $default route to catch any requests that do not match other configured paths.
+• Authorizers. Before a request reaches your backend, an authorizer validates access. HTTP APIs natively support JSON Web Token (JWT) authorizers (for OpenID Connect and OAuth 2.0 providers like Amazon Cognito or Auth0), AWS IAM permissions, and custom AWS Lambda authorizers.
+• Integrations. An integration connects a route to a backend resource. HTTP APIs support:
+	• Lambda proxy integrations. Forwards the raw request directly to a Lambda function.
+	• HTTP proxy integrations. Routes traffic to any public HTTP/HTTPS endpoint.
+	• Private integrations. Connects securely to resources inside an Amazon VPC (such as Application Load Balancers, Network Load Balancers, or AWS Cloud Map services) using a VPC Link.
+	• AWS service integrations. Calls specific AWS actions directly (like sending a message to Amazon SQS or starting an AWS Step Functions workflow) without needing an intermediate Lambda function.
+• Stages. A stage is a named reference to a deployment of your API (such as dev, staging, or prod), each generating its own unique invoke URL. HTTP APIs include a $default stage that serves requests from the base URL without a stage prefix in the path, and they support automatic deployments whenever you update your API configuration.
+
+Key Features & Capabilities
+
+Beyond basic routing, HTTP APIs handle several common cross-cutting concerns automatically:
+• Built-in CORS configuration. Cross-Origin Resource Sharing (CORS) can be configured natively with simple rules for allowed origins, headers, and methods—eliminating the need to configure mock OPTIONS routes manually.
+• Parameter mapping. While HTTP APIs do not support full payload transformation templates, they allow you to modify incoming request headers, query strings, or paths—and alter outgoing response headers or status codes—before passing data along.
+• Throttling and mutual TLS (mTLS). You can configure account-level or route-level rate limiting to protect backend services from traffic spikes, as well as enforce certificate-based mTLS authentication on custom domains.
+• OpenAPI integration. You can import existing OpenAPI 3.0 definitions to generate routes and integrations automatically, or export your configured API to a standard OpenAPI file.
+
+HTTP APIs vs. REST APIs
+
+While HTTP APIs are the recommended starting point for most modern serverless and microservice workloads, choosing between an HTTP API and a REST API depends on your specific feature requirements:
+
+Feature / Attribute	HTTP API (API Gateway V2)	REST API (API Gateway V1)
+Primary Use Case	Modern serverless backends, Lambda proxies, and microservice routing	Enterprise APIs requiring strict governance, monetization, or complex transformations
+Cost	Lower (~70% cheaper; ~$1.00 per million requests)	Higher (~$3.50 per million requests plus data transfer)
+Latency	Lower overhead and faster execution	Slightly higher processing overhead
+Authentication	Native JWT (OIDC/OAuth 2.0), IAM, Lambda authorizers	IAM, Cognito User Pools, Lambda authorizers
+API Keys & Usage Plans	Not supported	Supported (ideal for third-party monetization and per-client quotas)
+Caching	Not supported	Built-in response caching supported
+Request/Response Transformation	Parameter mapping only (headers, query strings, paths)	Full body and header transformations using Velocity Template Language (VTL)
+AWS WAF Integration	Not natively supported	Native integration with AWS Web Application Firewall
+Endpoint Types	Regional only	Regional, Edge-optimized (CloudFront), and Private (VPC-only)
+
+what is swagger in api
+
+cloudfront
+
+TLS authentication etc.

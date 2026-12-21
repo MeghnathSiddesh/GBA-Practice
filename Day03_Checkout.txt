@@ -1,0 +1,35 @@
+In GitHub Actions, checkout refers to the official actions/checkout action, which downloads your repository’s code into the workflow runner so subsequent steps can access, build, test, or deploy it.
+
+Why It Is Needed
+
+When a GitHub Actions job starts, the virtual machine (runner) begins with an empty workspace directory ($GITHUB_WORKSPACE). GitHub does not automatically clone your code into this environment. Adding actions/checkout as the first step authenticates with GitHub and pulls down the exact commit, branch, or pull request that triggered the workflow.
+
+
+Basic Usage
+
+To use it, add a step to your workflow YAML file:
+steps:
+  - name: Check out repository code
+    uses: actions/checkout@v4
+
+(Note: Newer major versions like @v5 or @v7 are also available depending on your runner compatibility).
+
+Checkout v4
+This action checks-out your repository under $GITHUB_WORKSPACE, so your workflow can access it.
+
+Only a single commit is fetched by default, for the ref/SHA that triggered the workflow. Set fetch-depth: 0 to fetch all history for all branches and tags. Refer here to learn which commit $GITHUB_SHA points to for different events.
+
+The auth token is persisted in the local git config. This enables your scripts to run authenticated git commands. The token is removed during post-job cleanup. Set persist-credentials: false to opt-out.
+
+When Git 2.18 or higher is not in your PATH, falls back to the REST API to download the files.
+
+Default Behavior & Key Options
+
+By default, actions/checkout performs a shallow clone (fetch-depth: 1), fetching only the single commit that triggered the workflow without full Git history or tags. Several commenters on Stack Overflow note this keeps workflows fast, though it can be customized using with: parameters:
+
+Parameter	                      Purpose                     	Example
+fetch-depth ->	Controls how many commits to fetch. Set to 0 to download the entire commit history and all tags. ->	fetch-depth: 0
+ref	-> Checks out a specific branch, tag, or commit SHA instead of the triggering event's commit.	-> ref: main
+repository	-> Checks out a different repository (requires a token if the target repo is private).	-> repository: owner/other-repo
+path	-> Places the checked-out files into a custom subdirectory inside $GITHUB_WORKSPACE (useful when checking out multiple repos). ->	path: ./tools
+sparse-checkout ->	Downloads only specific files or folders, speeding up workflows on large repositories. -> sparse-checkout: src/

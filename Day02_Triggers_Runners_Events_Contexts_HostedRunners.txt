@@ -1,0 +1,204 @@
+GitHub Actions: Trigger and Runners explained 
+
+workflow trigger categories in GitHub actions
+	- a trigger is an event or activity that starts workflow executions.
+	- GitHub actions workflows remain idle until triggered by configured events
+
+1) Repository Events(push, pull, release, issues)
+- triggered automatically by repository activities
+- foundation of CI and validation pipelines
+- usecase: PR validation and automated testing, this is most generic used for SDLC
+
+
+githubactions is not just a ci/cd platform, it is an automated system
+automated system can take backup, can trigger another event, it can do so many other things, because at its core it is an automation server
+
+ex: 
+on: push
+on: pull_request
+on: release
+
+2) Manual Triggers(workflow_dispatch)
+
+- supports controlled on demand workflow execution
+here CI is not triggered automatically, it is done manually for production workflows for ultra critical applications
+- Triggered using UI, CLI, or API
+- usecase: production deployment and rollbacks
+
+when you use workflow_dispatch in "on" part in the UI we will see an additional button in GitHub UI, you can press that button to trigger the pipeline/workflow manually
+
+you can also call via REST API via endpoint to trigger the workflow
+ex: POST /repos/{owner}/{repo}/actions/workflows/{workflow_id}/dispatches
+
+you can also trigger the workflow programaticlly via GitHub CLI
+ex: gh workflow run workflow_file_ name.yaml
+
+on:
+  workflow_dispatch:
+
+if you go to that particular GitHub actions workflows, you will see option to run workflow
+
+
+3) scheduled triggers
+
+when you want to trigger workflow based on schedule you define 
+- Executes workflows using POSIX cron schedules
+- uses githubs best effort scheduling model
+"GitHub will not guarantee that workflow will be triggered exactly as per cron schedule
+- usecase: security scans and cleanup automation
+
+ex:
+on:
+  schedule:
+    - cron: "*/5 * * * *"
+
+triggers pipeline every 5mins, 5mins is the lowest interval in GitHub
+An enterprise DevSecOps platform may configure:
+
+nightly scheduled workflows performing dependency vulnerability scanning, SBOM regeneration, container image rescanning, and compliance validation across multiple repositories
+periodic infrastructure reconciliation workflows validating Kubernetes cluster state, backup health, credential rotation, artifact cleanup, and operational compliance reporting
+
+4) external triggers(repository_dispatch)
+
+workflows are triggered when there is an event outside 
+
+- Allows external systems to trigger workflows
+- Supports custom event payload integrations
+- Usecase: Monitoring and incident automation
+
+a cloudwatch alarm, an incident may trigger your workflow
+like if something goes down in primary region, it will create an incident and the incident will trigger a pipeline that deploys your workloads in DR region
+
+
+ex:
+on:
+  repository_dispatch:
+    types: [external_trigger]
+
+5) cross-workflow triggers(workflow_call)
+- enables reusable workflow based automation patterns
+- commonly used for centralized CI/CD logic
+- usecase: organization wide standardized pipelines
+
+ex:
+on:
+  workflow-call:
+
+imagine there are 5 micorservices of same applications have their own individual repositories
+all these 5 repos will have their own individual workflow yaml file
+but since these 5 micorservices are part of same application, we are performing same security scanning, same SBOM, same artifact signing, deployment logic and so on
+we dont want to repeat same thing in 5 diff cases
+
+i would create central logic that consists of all the common steps required by 5 workflows, whenever those workflows need to perform the common steps, they can refer this common logic workflow
+
+The workflow_call event in GitHub Actions allows you to treat one workflow as a reusable function that can be triggered directly from another workflow. Instead of duplicating YAML files across repositories or branches, you define a single "called" workflow and invoke it from one or more "caller" workflows.
+
+
+How It Works
+
+There are two parts to this setup:
+1. The Called (Reusable) Workflow: Uses on: workflow_call to listen for triggers from other workflows and defines what inputs, secrets, and outputs it accepts or returns.
+2. The Caller Workflow: Uses the uses: keyword at the job level to reference the reusable workflow file, passing in any required inputs or secrets.
+
+
+there are plenty of workflow tirggers available in githubactions, these are the most common triggers 
+
+
+---------------------
+
+each yaml file under .GitHub/workflows will create a new workflow in githubactions
+
+one workflow may be defining security centric actions
+another workflow may be dealing with creating container images
+
+--------------------------------
+
+GitHub Hosted Runners
+
+GitHub-hosted runners are further categorized into:
+
+1. Standard runners
+2. Larger runners
+
+1. standard runners
+
+what github is provisioning for us is standard runners for now, Standard runners are included by default and provide predefined compute configurations managed entirely by GitHub.
+
+Runner Type	Approximate Configuration
+Ubuntu	2-4 vCPUs, 8-16 GB RAM, 14 GB SSD
+Windows	2-4 vCPUs, 8-16 GB RAM, 14 GB SSD
+macOS	3-4 vCPUs, 7-14 GB RAM, 14 GB SSD
+
+it also depends on if the repo is public or private, public repo will get more cpu and ram than private
+
+Why Runner Sizing Matters
+
+Workflow execution performance directly depends on available CPU, memory, storage, network throughput, and parallel execution capacity
+
+As CI/CD complexity grows, standard runner configurations may become insufficient for :
+
+large monolithic builds, multi-module Maven or Gradle builds, browser-based end-to-end testing, heavy integration testing, large Docker image builds, SAST scanning, SBOM generation, GPU-based workloads, and high-concurrency matrix workflows
+
+Insufficient runner capacity may lead to slow execution, memory exhaustion, disk pressure, timeout failures, unstable pipeline behavior, or failed workflow execution under heavy workload conditions
+
+
+2. larger runners
+
+Unlike standard runners, larger runners support:
+
+higher vCPU and memory configurations
+autoscaling capabilities
+static IP address support
+Azure private networking
+grouping and access control mechanisms
+GPU-enabled runner configurations for compute-intensive workloads
+
+ GitHub-hosted larger runners are available only for organizations and enterprises using GitHub Team or GitHub Enterprise Cloud plans. Enterprise or organization owners manage and provision these runners.
+
+Most production enterprise do not use larger runners, instead they use self hosted runners, you will get custome network configurations, and so on 
+
+ Runner strategy in production environments is influenced not only by technical workload requirements, but also by security policies, compliance controls, networking constraints, infrastructure ownership models, scalability requirements, and overall CI/CD operating costs.
+
+
+
+---------------------------------------------------------------
+
+if you see the image used such as ubuntu-latest, it includes so many softwares
+
+Language and Runtime
+Package Management softwares
+Environment variables
+Project Management(such as build tools)
+Tools(Ansible, Docker, Azure Bicep, git, kubectl, nvm, podman)
+CLI tools(AWS CLI, Azure CLI, etc..)
+Haskell Tools
+Rust Tools
+Packages
+Browsers and Drivers
+.NET Tools
+Databases(postgresql, mysql, Go, nodejs, python, ruby)
+power shell tools
+webservers
+Android
+apt Packages
+
+
+
+https://github.com/actions/runner-images/blob/ubuntu26/20261214.36/images/ubuntu/Ubuntu2604-Readme.md
+
+these kind of softwares will be there in almost all kind of images such as ubuntu, windows, mac-os etc..
+so your runner will have all kind of softwares installed already
+thats why runner configuration cpu, ram is bit high
+if you want to install any tool that is not listed in the link, then you can install that in the workflow run section under jobs step
+run: sudo apt update && sudo apt install <package>
+
+
+--------------------
+
+When a workflow is configured using on: push, GitHub Actions triggers the workflow for every matching repository push event, regardless of whether the workflow YAML file itself was modified.
+
+This means the workflow will execute even for changes such as application code updates, README modifications, configuration changes, or unrelated file updates.
+
+Workflow execution is tied to the repository event, not specifically to changes in the workflow definition file.
+
+Additional filters such as branches or paths can be used to restrict when the workflow should execute, we will see these as we progress with this course.

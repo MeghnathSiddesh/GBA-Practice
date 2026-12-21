@@ -1,0 +1,110 @@
+In GitHub Actions, contexts are structured objects that expose runtime information about your workflow, triggering event, runner environment, variables, secrets, and execution results.
+
+In GitHub Actions, contexts are collections of variables that hold information about your workflow runs, runner environments, jobs, and steps. They allow you to dynamically access data—such as branch names, secrets, commit messages, or outputs from previous steps—inside your workflow YAML files.
+
+You access context properties using expression syntax: ${{ <context>.<property> }}.
+
+(for example, ${{ github.ref_name }} or ${{ secrets.API_TOKEN }}).  
+
+Think of contexts as read-only dictionaries/objects that let YAML workflows make decisions dynamically—branching steps, passing outputs, targeting matrices, and authenticating deployments—without hardcoding values. 
+
+
+Common Built-in Contexts
+
+GitHub provides several contexts depending on what data you need:
+• github: Contains top-level details about the workflow run and the event that triggered it 
+
+(e.g., github.actor for who triggered it, github.repository for the repo name, github.event_name gives event that triggeres this workflow(push, PR, release etc..)).
+
+• env: Contains environment variables set at the workflow, job, or step level (e.g., env.MY_VARIABLE).
+• secrets: Accesses encrypted secrets configured in your repository or organization settings (e.g., secrets.API_KEY).
+• vars: Accesses non-sensitive configuration variables stored in your repository or organization (e.g., vars.DEPLOY_REGION).
+• runner: Holds details about the virtual machine executing the current job (e.g., runner.os for Linux, Windows, or macOS).
+• steps: Accesses outputs and statuses of previous steps within the same job (e.g., steps.build_step.outputs.version).
+• needs: Accesses outputs and results of previous jobs that the current job depends on (e.g., needs.test_job.result).
+• matrix: Accesses the specific matrix parameters for the current job when using a matrix strategy (e.g., matrix.node-version).
+• inputs: Accesses input values passed to a reusable workflow or a manually triggered workflow_dispatch event.
+
+
+Core Contexts You’ll Use Most
+
+Context         	            What it holds	                                 Common example
+
+github ->	Workflow run metadata, repo info, actor, commit SHA, and event payload -> 
+ex: ${{ github.event_name }}, ${{ github.event.pull_request.number }}
+
+env	-> Environment variables defined at workflow, job, or step scope	
+ex: ${{ env.NODE_ENV }}
+
+vars ->	Non-sensitive configuration variables (repo, org, or environment level)	
+ex: ${{ vars.DEPLOY_REGION }}
+
+secrets ->	Encrypted secrets (masked in logs)	
+ex: ${{ secrets.NPM_TOKEN }}
+
+steps ->	Outputs, outcomes, and conclusions of prior steps in the same job
+ex: ${{ steps.build.outputs.artifact_id }}
+
+needs ->	Outputs and results from upstream jobs that this job depends on	
+ex: ${{ needs.test.outputs.coverage }}
+
+matrix	-> Active parameter values for a matrix job variation	
+ex: ${{ matrix.os }}, ${{ matrix.node-version }}
+
+runner	-> Execution machine details (OS, architecture, workspace paths)	
+ex: ${{ runner.os }}
+
+job ->	Current job metadata/status (including source identity properties for reusable workflows)	
+ex: ${{ job.status }}, ${{ job.workflow_ref }}
+
+inputs	-> Parameters passed to workflow_dispatch or reusable workflow_call workflows	
+ex: ${{ inputs.environment }}
+
+strategy -> Matrix strategy configuration (such as fail-fast or job-total)
+ex: ${{ strategy.job-index }}
+
+ex:
+
+name: CI Example
+on:
+  pull_request:
+    branches: [main]
+
+jobs:
+  build:
+    runs-on: ${{ matrix.os }}
+    strategy:
+      matrix:
+        os: [ubuntu-latest, macos-latest]
+    outputs:
+      version: ${{ steps.meta.outputs.version }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - id: meta
+        run: echo "version=1.0.${{ github.run_number }}" >> "$GITHUB_OUTPUT"
+
+      - name: Deploy preview
+        if: github.event_name == 'pull_request' && vars.ENABLE_PREVIEWS == 'true'
+        env:
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          DEPLOY_KEY: ${{ secrets.PREVIEW_DEPLOY_KEY }}
+        run: echo "Deploying PR #$PR_NUMBER on ${{ runner.os }}"
+
+Important Rules & Gotchas
+
+Scope matters: Not every context is available on every YAML key. For example, steps is not available at the top-level on: trigger, and needs only works in jobs that declare needs:.
+
+Contexts vs. shell env vars: ${{ ... }} is evaluated before the runner executes your shell command. Putting untrusted values (like PR titles or issue bodies) directly inside run: can cause script injection—map them to an env: variable first and reference $VAR in the script.
+
+Debugging with toJSON(): You can inspect a context in logs by serializing it into a step env: variable with toJSON(github) rather than interpolating it raw into run:.
+
+Contexts vs. GITHUB_* env vars: Many github fields overlap with default environment variables on the runner, but contexts also expose nested event payloads and work inside YAML if: conditions and key assignments. 
+
+
+
+Key Rules & Security Tips
+
+• Availability varies: Not every context is available everywhere. For instance, you cannot use the secrets context inside a job-level if conditional.
+
+• Prevent script injection: Avoid placing untrusted user-controlled values (like github.event.issue.title or github.event.pull_request.title) directly inside run: shell commands. Instead, pass them through an environment variable first so they are treated as data rather than executable code.

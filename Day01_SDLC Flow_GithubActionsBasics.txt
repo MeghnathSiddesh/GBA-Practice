@@ -1,0 +1,226 @@
+it could be a push event, pull event, release
+
+in Jenkins which is fully customized, you will only install and call the agents like image scanner, testing tools etc
+
+Advantages of platform native CI/CD (GitHub actions, gitlab-ci): your code repo and pipelines lives in same system
+1) No separate CI/CD server setup management
+when we use Jenkins you manage the control plane and data plane,and code lives in external source code management system like GitHub, GitLab, bitbucket etc..)
+Jenkins needs to pull the repo
+using githubactions along with all these facilities out CI/CD orchestrator(githubactions) lives right in GitHub console
+
+2) Native Repository Authentication and permissions integration
+when use Jenkins you have provide Jenkins the way via to authenticate to your SCMS, but here no need to provide extra authentication to githubactions to access my code changes or code, it is part of GitHub console
+	
+3) workflows triggered directly using repository events
+
+with Jenkins you have to configure webhooks, via webhooks the pipeline will be triggered, here you dont have to configure webhooks, based on events happening in the repo or like events your workflows get triggered
+
+4) Unified platform for code, PRs and automation
+
+5) Managed runners reduce CI/CD infrastructure overhead
+with Jenkins we need to have our own agents to connect to the services(their patching, upgradation etc..) like testing, scanning etc
+
+
+Advantages of githubactions
+ massive GitHub delevoper ecosystem
+ large reusable GitHub marketplace actions ecosystem
+strong opensource ecosystem and community support
+
+--------------------------------------------------------
+
+core constructs of GitHubactions
+
+1) Workflow
+
+a) Top level automation definition inside GitHub actions
+b) Defines triggers using GitHub repository events
+c) Contains one or more executable jobs
+d) stored under .GitHub/workflows/ inside repositories
+whatever yaml files are there under this directory githubactions will take actions based on that
+
+a workflow can have multiple jobs and a job can have multiple steps within it
+
+jobs is a dictionary
+
+name: My first worklflow
+on: push
+jobs:
+  job-1:
+    runs-on: ubuntu:latest
+    steps: 
+      - name: step1
+        run: echo " hello from step1"
+      - name: step2
+        run: echo "hello from step2"
+  job-2:
+    runs-on: ubuntu:latest
+    needs: job-1
+    steps: 
+      - name: final step
+        run: echo "job2 executed after job1"
+
+
+what are runners?
+execution environment responsible for running the workflow, they provides compute
+receive jobs, execute steps, and return execution status
+
+even though the GitHubActions are tightly integrated with GitHub repositories, workflow runners do not automatically contain the repository source code.
+Most workflows explicitly perform checkout operation to fetch repository contents into the runner environment.
+unlike many traditionaly external CI/CD systems, separate repository authentication systems is not needed, GithubActions integrates native authentication and permissions
+
+It is used inside a step to run shell scripts, terminal commands, or execute installed tools (like npm, python, docker, or git).
+
+runs: execute command or script in your shell 
+
+Multi-line commands: Use the pipe symbol (|) to run multiple commands sequentially within the same step and shell session.
+steps:
+  - name: Install and build
+    run: |
+      npm install
+      npm run build
+
+By default, Linux and macOS runners use bash, and Windows runners use pwsh (PowerShell). You can override this using the shell keyword.
+
+steps:
+  - name: Run Python script
+    run: print("Running inside Python")
+    shell: python
+
+Working directory: Commands run from the root of your repository ($GITHUB_WORKSPACE) by default, unless you specify a different path using working-directory
+
+steps:
+  - name: Run tests in subfolder
+    working-directory: ./backend
+    run: pytest
+
+run vs. uses
+
+2) jobs
+a) logical execution stages inside the workflow
+b) each job executes an independent runner(GitHub spins one runner for one job)
+c) jobs execute in parallel by default
+d) steps inside jobs execute sequentially
+e) supports dependencies using needs keyword
+
+with GitHub hosted runners, jobs are executed on separately isolated ephemeral runners, so runner2 cannot directly access filesystem, workspace or generated artifacts of runner1.
+to share files b/w jobs, runner1 typically uploads artifacts to GitHub managed artifact storage, which runner2 can download and consume
+
+
+3) steps
+a) smallest executable units inside githubactions jobs
+b) perform actual operational and automation tasks
+c) Execute sequentially within the same runner environment
+d) commonly use: run and uses ;keywords 
+
+------------------------------------------------------
+
+Runner types in GitHubActions
+
+- while workflow, jobs, and steps define the automation logic, the actual execution is performed by runners
+
+1) GitHub Hosted Runners
+(Managed by GitHub)
+- fresh ephemeral execution envs provisioned for each job
+- no patching, scaling or infra maintenance required
+- limited infra, networking, customization capabilities
+- examples: ubuntu:latest, windows:latest, macos:latest
+these runners are spun by micorsoft and there will be running in azure cloud
+GitHub will create VMs for runners
+
+2) self hosted runners
+- jobs may execute on persistent runner envs(multiple jobs may execute in same runner/vm etc..)
+- organisations manage patching, scaling, and lifecycle operations
+- supports private networking and deep environment customization
+- examples: aws ec2, Kubernetes, on prem servers, azure vms or any compute that has access to githubactions
+
+
+most production organisations use a hybrid runner strategy 
+where standard CI/CD workloads executeon GitHub-hosted runners
+while security sensitive, compliance controlled, private-network, GPU-based or highly customized workloads execute on self hosted runners
+
+
+
+
+
+
+-------------------------
+
+
+
+ssh-keygen : generates the ssh keys public and private (hidden)
+ssh-keygen -t ed25519 -C "ssh-keys" -f ~/GBA-Practice/key1
+
+generates public and private keys in this location: ~/GBA-Practice with key1 as their names: key1.pub, key1(private), it needs -f argument
+
+-t tells the encryption type, by default it will take RSA
+
+next, run the ssh-agent
+ssh-agent is a background process that is always running, it is used to fetch the ssh keys to ssh, git, scp etc..
+normally without ssh-agent you have to manually fetch the ssh key throughout the session
+ssh-agent listens on socket SSH_AUTH_SOCK
+
+run ssh-agent: ssh-agent -s
+
+but when you run ssh-agent it will print few details as commands you need to execute those commands directly in the current terminal shell session, so use eval for running ssh-agent
+
+eval"$(ssh-agent -s)"
+output: SSH_AUTH_SOCK=/tmp/ssh-XXXXXX/agent.2455; export SSH_AUTH_SOCK;
+SSH_AGENT_PID=2456; export SSH_AGENT_PID;
+echo Agent pid 2456;
+
+these commands will be executed automatically by eval
+
+next load the private key to ssh-agent so that it will pass the key ssh automatically
+
+ssh-add ~/GBA-Practice/key1
+
+to check whether the key is added or not use
+ssh-add -l
+
+
+--
+if the session got changed and your ssh-agent is running in another session, then when you do git push it will not authenticate
+because your current session is not having correct AUTH_SOCK id of ssh-agent to push your private key to agent
+
+how to check	
+
+echo $SSH_AUTH_SOCK
+echo $SSH_AGENT_PID
+
+If these variables are empty, your current shell doesn't have the agent's connection information.
+(session will just have variables thats all, actual agent is not based on sessions and all)
+
+
+check if the ssh-agent is running or not 
+pgrep -a ssh-agent
+
+:1234 ssh-agent -s
+This confirms that an ssh-agent process is running.
+
+if agent is not running then you have to run the agent again from first
+
+if agent is running, next steps is
+Find the agent's socket
+find /tmp -type s -name 'agent.*' 2>/dev/null
+:find /tmp -type s -name 'agent.*' 2>/dev/null
+
+Connect your current session to the agent
+export SSH_AUTH_SOCK=/tmp/ssh-AbCdEf1234/agent.1233
+
+ssh-add -l
+it will not show the ssh key for now because session has changed
+
+Add your SSH key
+ssh-add ~/.ssh/id_ed25519
+
+now check
+
+
+
+
+
+
+
+
+
+

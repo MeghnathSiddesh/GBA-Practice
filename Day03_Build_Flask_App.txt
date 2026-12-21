@@ -1,0 +1,22 @@
+Demo 1: Building and running a Flask Application inside Github Actions
+
+GitHubActions(orchestrator)
+
+step1: checkout repository
+uses: actions/checkout@v6
+
+runner will have access to the code
+
+step2: Build docker image
+run: docker build
+
+step3: RUn container in runner
+run: docker run
+
+step4: quick smoke test
+run: curl localhost:5000/health
+
+all of these steps happen in same runner
+
+Github hosted runners are ephemeral. each job executes on a fresh runner environment, and after each job completes, runner along with its temporary files, containers, installed dependencies, and runtime are discarded
+

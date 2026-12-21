@@ -1,0 +1,90 @@
+CI/CD refers to modern software delivery practices used to automate, standardise, and operationalise application delivery workflows
+
+CI: continous integration
+CD: continous delivery
+CDP: continous deployment
+
+CI: automates build,test and validation workflows
+CD: keeps applications ready for production environment
+production deployment may still requires manual approvals(CD)
+CDP automatically deploys validated changes to production
+auto deploying only to dev/test environment is not CDP
+
+Advantages of CI/CD
+
+standardises build, security, testing and deployment
+reduces repititative engineering and operational activities
+enables faster,safer and reliable software releases
+improvises deployment consistency, scalability and auditability
+
+CI/CD tools are just orchestrators that ensures the pipelines is triggering as expected, but actual core working tools are different
+it will just call the right tools at their step
+
+Typical CI/CD pipeline for java containerised application
+
+Tools: github,gitlab,codecommit
+1)fetch source code
+fetch source code and manifests
+Triggered using push or PRs
+
+Tools: Maven,Gradle 
+2)Build the application
+Compile java application 
+Execute Maven build lifecycle
+
+Tools:Junit,TestNG,Mockito 
+3)Execute automated testing
+Run unit and integration tests
+stop pipeline upon failures
+
+Tools: SonarQube, Trivy, snyk
+4)Run Security and Quality scans
+Execute SAST and dependency scanning
+Enforce quality gates pre deployment(code coverage, set the criteria for this, devsecops)
+
+Tools: Docker, Podman
+5)Build ContainerImage
+Package applciation into containers 
+Tag images for registry uploads
+
+Tools: ECR, DockerHub, GHCR
+6)Publish Artifacts and container images
+push images into registries(container Image)
+publish SBOMs and Artifacts into registries like NEXUS, JFROG, etc..(application artifacts)
+
+step 1,2,3,4,5,6 are CI
+
+Continous Delivery or deployment
+
+Tools: k8s, Helm, ArgoCD
+7) Deploy the application
+Deploy workloads into k8s environments
+GitOps Agent like ArgoCD running in the kubernetes cluster will sync repo changes with the cluster if there is any change in the repo it will apply that to desired state in repo
+
+8) Execute post deployment validation
+Execute smoke and health validation
+smoke test: verify the basic functionality of the application 
+if application is not behaving as expected then Trigger rollback workflows
+
+Monitoring and observability 
+Operation Feedback
+Tools: Prometheus, Grafana, Loki
+9) Continous Monitoring
+Monitor applciation health metrics
+Trigger alerts for anomolies
+
+what is github actions
+it is Github's native event-driven (Push,PR's etc) automation and orchestration platform for modern software delivery workflows
+ -> managed service maintained and scaled by github
+ (everything is managed by github like installation, scaling, underlying infra, patching, update, we just need to work on code part)
+ -> it is deeply integrated with github ecosystem
+ (the execution engine is tightly tied to github's infrastructure and API)
+ so github actions will have full visibility on pulls, PR's, code so on
+ major platforms like gitlab, bitbucket uses their own CI/CD tools like gitlab-ci.yaml, bitbucket-pipelines.yaml these are all platform native CI/CD
+
+ you can have your own CI/CD in your own server hosted
+ 
+ -> Automation pipelines(workflows) are defined using yaml
+
+github actions call pipelines as workflows
+

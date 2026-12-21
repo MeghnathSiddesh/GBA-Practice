@@ -1,0 +1,62 @@
+what are Actions in GitHubActions?
+
+GitHubActions uses reuable automation components called actions to simplify CI/CD and workflow automation
+
+- Actions execute predefined automation tasks inside workflows
+- Consumed using uses keyword inside the workflow steps
+- Replaces repititive scripting with resuable automation logic
+- Engineers must configure Actions inputs and parameters correctly for their use case(not understood yet)
+- Large Github Marketplace ecosystem of reusable actions
+many github actions are pre created in MarketPlace, you can use those actions
+if the precreated actions does not satisfy your requirement, you can create custom actions and you can call that custom action
+
+when you want to run certain standard scripts or commands then you can use run
+if you want to use the automation that has already been created or may be you have created that automation, you can run that using uses keyword , which underneath uses actions and actions udnerneath uses the automation logic you have written
+
+uses: vs run:
+
+uses: for standardised reusable automation
+run: for organisation-specific custom logic and scripting
+(if you want to execute a command, you wont create a seperate action for that alone, you just execute that using run), you can create 
+modern production workflows commonly use both together
+
+                                        Sources of Actions
+
+1. Official GitHubActions
+- Officially maintained and published by github
+- commonly used for core workflow automation tasks
+- examples: actions/checkout, setup-java, setup-python, cache
+
+2. Third Party Vendor maintained Actions
+- published by vendors, communities, and external mainteners
+- commonly used cloud, docker, and infrastructure workflows
+- examples: Docker, AWS, Azure, terraform actions
+
+3. organisation specific internal actions (custom actions)
+- custom reusbale actions developed internally by organisations, they can be developed and maintained and apporved in your roganisation
+- standardise CI/CD and automation repositories
+Examples: Deployment, compliance, security scanning actions
+
+Recommendation: If both GitHub and a third party provide similar actions, organizations often prefer the official GitHub-maintained action because of tighter ecosystem integration and broader community trust.
+
+However, for platform-specific workflows such as AWS operations, vendor-maintained actions are often preferred because they are more closely aligned with the platform’s services and updates.
+
+There is no strict rule for selecting actions. The chosen action should satisfy your operational requirements, be actively maintained, widely adopted, properly documented, and trusted by the community.
+
+Organizations should always evaluate actions from both operational and security perspectives before using them in production workflows.
+
+                choosing actions for production workloads
+- prefer verified creators and well known vendors (blue tick)
+- prefer widely used, highly starred, and actively mainatained actions
+- Review documentation, release history, and issue activity
+- Inspect source code and required permissions whenever possible
+(permission that actions desire is inline with the security complaince standard set for your application)
+
+github.com/marketplace 
+
+if it is : By:actions; it is officially by github
+uses: actions/checkout@v6
+
+
+By docker, it is by docker(Build and push Docker images)
+
