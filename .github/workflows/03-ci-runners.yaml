@@ -1,7 +1,7 @@
 name: 03-understanding runners
 on: push
 jobs:
-  runner-info-job:
+  runner-ubuntu-job:
     runs-on: ubuntu-latest
     steps:
       - name: Print Runner details
@@ -10,7 +10,7 @@ jobs:
           echo "Runner name: $RUNNER_NAME"
           echo "Runner os: $RUNNER_OS"
           echo "Runner architechture: $RUNNER_ARCH"
-  runner-info-job:
+  runner-windows-job:
     runs-on: windows-latest
     steps:
       - name: Print Runner details
