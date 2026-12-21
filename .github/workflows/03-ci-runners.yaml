@@ -1,0 +1,14 @@
+name: understanding runners
+on: push
+jobs:
+  runner-info-job:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Print Runner details
+        run: |
+          echo "Workflow is executing on github hosted runner"
+          echo "Runner name: $RUNNER_NAME"
+          echo "Runner os: $RUNNER_OS"
+          echo "Runner architechture: $RUNNER_ARCH"
+
+#pipe symbol allows us to add multiple commands in yaml or scripting, if not | then we have to use &&
