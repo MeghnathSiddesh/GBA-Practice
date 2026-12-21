@@ -10,5 +10,15 @@ jobs:
           echo "Runner name: $RUNNER_NAME"
           echo "Runner os: $RUNNER_OS"
           echo "Runner architechture: $RUNNER_ARCH"
-
+  runner-info-job:
+    runs-on: windows-latest
+    steps:
+      - name: Print Runner details
+        shell: bash
+        #by default windows uses powershell, to make it use bash use this, so that you can use bash commands
+        run: |
+          echo "Workflow is executing on github hosted runner"
+          echo "Runner name: $RUNNER_NAME"
+          echo "Runner os: $RUNNER_OS"
+          echo "Runner architechture: $RUNNER_ARCH"
 #pipe symbol allows us to add multiple commands in yaml or scripting, if not | then we have to use &&
