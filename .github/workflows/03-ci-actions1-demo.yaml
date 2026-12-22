@@ -1,6 +1,6 @@
 name: Day 03 Flask CI Pipeline
-on:
-  push:
+# on:
+#   push:
 jobs:
   flask-ci-job:
     runs-on: ubuntu-latest

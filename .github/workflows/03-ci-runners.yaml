@@ -1,5 +1,5 @@
 name: 03-understanding runners
-on: push
+# on: push
 jobs:
   runner-ubuntu-job:
     runs-on: ubuntu-latest
