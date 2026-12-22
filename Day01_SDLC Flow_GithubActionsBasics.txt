@@ -145,7 +145,7 @@ while security sensitive, compliance controlled, private-network, GPU-based or h
 
 -------------------------
 
-
+g
 
 ssh-keygen : generates the ssh keys public and private (hidden)
 ssh-keygen -t ed25519 -C "ssh-keys" -f ~/GBA-Practice/key1
