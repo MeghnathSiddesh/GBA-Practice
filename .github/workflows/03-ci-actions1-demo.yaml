@@ -1,0 +1,152 @@
+name: Day 03 Flask CI Pipeline
+on:
+  push:
+jobs:
+  flask-ci-job:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v6
+
+      - name: login to DockerHub
+        uses: docker/login-action@v3
+        #this docker/login-action@v3 allows you to connect different container registry like ECR, GCR, ACR, github container registry etc.. not only dockerhub, see the actions documentiation for this
+        with:
+          username: ${{ secrets.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
+
+      - name: Build and push Docker Image
+        uses: docker/build-push-action@v7
+        with:
+          context: ./Demo1
+          #context represents where the Dockerfile located, here . means the root of the repo
+          #since our docker is in ./Demo1 we give this path
+          push: true
+          tags: 69901/flask-app:v1.0.1
+      #the docker/build-push-action@v7 Builds the Docker image using the Dockerfile in the repository ./Demo1.
+      #Tags the image name as 69901/flask-app:v1.0.1.
+      #Pushes the image to Docker Hub.
+
+      # The Docker image will be pushed to:
+      # Docker Hub username: 69901
+      # Repository name: flask-app
+      # Image tag: v1.0.1
+      # Full image name: 69901/flask-app:v1.0.1
+      #push: true means that after successfully building the Docker image, GitHub Actions will automatically push that image to the container registry
+
+    #You cannot use uses: and run: in the same step. if Your Build and push Docker Image step contains both, makes the workflow invalid.
+
+     # - run: docker build -t flask-app:v1.0.0 ./Demo1 ;you dont need this step now
+        
+      - name: Run Container
+        run: docker run -d -p 5000:5000 --name flask-container 69901/flask-app:v1.0.1
+      
+      - name: Smoke Test
+        run: |
+          sleep 5
+          curl http://localhost:5000/health
+
+
+
+
+# ---------------------------------------------------------
+# the with keyword is a map of key-value pairs used to pass input parameters to a pre-built action or a reusable workflow.
+# Whenever you use the uses keyword to run an external action (like checking out code or setting up Node.js), with lets you customize how that action behaves by providing the specific settings it expects.
+
+
+# How It Works
+
+# Behind the scenes, every custom or marketplace action defines a set of inputs in its action.yml file. When you write with: in your workflow, GitHub takes those key-value pairs and converts them into environment variables prefixed with INPUT_ (e.g., node-version becomes INPUT_NODE-VERSION), which the action's code then reads.
+
+# Common Usage Examples
+
+# 1. Passing settings to a Marketplace Action
+# Here, with tells the setup-node action which version of Node to install and to enable npm caching:
+# steps:
+#   - name: Set up Node.js
+#     uses: actions/setup-node@v4
+#     with:
+#       node-version: '20'
+#       cache: 'npm'
+
+
+# 2. Passing inputs to a Reusable Workflow
+
+# If a job calls another workflow file (uses: ./.github/workflows/deploy.yml), with passes the required parameters to that workflow:
+
+#uses also used to call another workflow in the .github/workflow
+
+# jobs:
+#   call-deploy:
+#     uses: ./.github/workflows/deploy.yml
+#     with:
+#       environment: 'production'
+
+
+# 3. Docker Container Overrides (args and entrypoint)
+
+# For Docker-based actions, with supports two special reserved keys—args and entrypoint—which override the container's default startup command or pass arguments directly to it.
+
+
+# with vs. env
+
+# Beginners often confuse with and env because both pass data into a step, but they serve different purposes:
+
+# Feature	                           with	                                    env
+# Primary Purpose ->	Passes input arguments specifically defined by an action or reusable workflow. ->	Sets environment variables in the runner's shell environment.
+
+# Where it can be used	-> Only on steps or jobs that include the uses keyword.	 -> At the workflow, job, or step level (including run shell scripts).
+
+# How it is accessed ->	Read explicitly by the action's internal code (e.g., core.getInput()).	-> Read by any script, CLI tool, or process running in that scope (e.g., $MY_VAR).
+
+# ----------------------------------------------------------------------
+
+#uses keyword
+#  uses keyword runs pre-built reusable code—either an individual action inside a job step or an entire reusable workflow at the job level.
+# Instead of writing complex shell scripts from scratch using run, uses lets you pull in standardized, community-maintained, or internal automations.
+
+# 1. Inside a Step (jobs.<job_id>.steps[*].uses)
+
+# Most commonly, uses selects a single action to execute as a step within a job. You can pair it with the with keyword to pass input parameters
+
+# jobs:
+#   build:
+#     runs-on: ubuntu-latest
+#     steps:
+#       # 1. Public repository action (owner/repo@version)
+#       - uses: actions/checkout@v4
+
+#       # 2. Action with input parameters
+#       - uses: actions/setup-node@v4
+#         with:
+#           node-version: '20'
+
+#       # 3. Local action in the same repository
+#       - uses: ./.github/actions/my-custom-action
+
+#       # 4. Docker Hub container image
+#       - uses: docker://alpine:3.18
+
+# Supported reference formats:
+# • Public or private repositories. Format as {owner}/{repo}@{ref} (e.g., @v4, @main, or a specific commit SHA for strict security).
+# • Subdirectories. Format as {owner}/{repo}/{path}@{ref} if a repo houses multiple actions.
+# • Local paths. Format as ./path/to/dir to run an action stored in your own repository (requires checking out the code first).
+# • Docker images. Format as docker://{image}:{tag} or docker://{host}/{image}:{tag}.
+
+# 2. Inside a Job (jobs.<job_id>.uses)
+
+# You can also use uses directly under a job definition (without steps or runs-on) to call an entire reusable workflow.
+
+# jobs:
+#   call-deploy-workflow:
+#     uses: octo-org/example-repo/.github/workflows/deploy.yml@main
+#     with:
+#       environment: production
+#     secrets: inherit
+
+
+# Key Rules & Limitations
+
+# • No dynamic variables. You cannot use expressions or contexts (like ${{ matrix.version }} or ${{ vars.ACTION_TAG }}) inside the uses value itself. GitHub evaluates uses references before executing the workflow to build the dependency graph.
+# • Cannot mix with run in the same step. A single step must either uses an action or run a shell command, never both.
+# • Version pinning. Always specify a version tag (@v4) or full commit SHA rather than @main so upstream updates do not unexpectedly break your CI/CD pipeline.
