@@ -1,6 +1,6 @@
 CI/CD refers to modern software delivery practices used to automate, standardise, and operationalise application delivery workflows
 
-CI: continous integration
+Ci: continous integration
 CD: continous delivery
 CDP: continous deployment
 
